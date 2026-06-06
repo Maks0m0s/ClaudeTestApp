@@ -1,0 +1,162 @@
+{% extends 'store/base.html' %}
+{% block title %}{{ category.name }} — KitElite{% endblock %}
+{% block extra_head %}
+<style>
+  .cat-hero {
+    min-height: 50vh;
+    display: flex;
+    align-items: flex-end;
+    padding: 6rem 3rem 4rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .cat-hero-bg {
+    position: absolute; inset: 0;
+    background: {% if category.slug == 'club-shirts' %}linear-gradient(135deg, #1a1a2e, #0f3460){% else %}linear-gradient(135deg, #2d1b00, #6b4000){% endif %};
+  }
+  .cat-hero-pattern {
+    position: absolute; inset: 0;
+    background-image: repeating-linear-gradient(
+      45deg,
+      transparent,
+      transparent 30px,
+      rgba(255,255,255,0.02) 30px,
+      rgba(255,255,255,0.02) 31px
+    );
+  }
+  .cat-hero-content { position: relative; z-index: 2; max-width: 1200px; margin: 0 auto; width: 100%; }
+  .cat-eyebrow {
+    font-size: 0.7rem;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 1rem;
+    display: block;
+  }
+  .cat-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(4rem, 8vw, 7rem);
+    line-height: 0.9;
+    margin-bottom: 1rem;
+  }
+  .cat-desc {
+    color: rgba(255,255,255,0.6);
+    font-size: 0.9rem;
+    max-width: 500px;
+    line-height: 1.8;
+  }
+
+  /* Grid */
+  .jerseys-section { padding: 6rem 3rem; }
+  .jerseys-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 2px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .jersey-card {
+    background: var(--gray);
+    text-decoration: none;
+    color: var(--white);
+    overflow: hidden;
+    position: relative;
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .jersey-card:hover { transform: translateY(-8px); z-index: 2; }
+  .jersey-card-visual {
+    height: 300px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .jersey-svg {
+    width: 150px;
+    filter: drop-shadow(0 20px 40px rgba(0,0,0,0.5));
+    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    animation: jerseyFloat 4s ease-in-out infinite;
+  }
+  .jersey-card:hover .jersey-svg { transform: scale(1.15) rotate(5deg); animation: none; }
+  @keyframes jerseyFloat {
+    0%, 100% { transform: translateY(0) rotate(-2deg); }
+    50% { transform: translateY(-14px) rotate(2deg); }
+  }
+  .jersey-card-info { padding: 1.5rem 2rem; border-top: 1px solid #222; }
+  .jersey-team { font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); margin-bottom: 0.3rem; }
+  .jersey-name { font-size: 1.1rem; font-weight: 500; margin-bottom: 0.5rem; }
+  .jersey-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; }
+  .jersey-price { font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; color: var(--gold); }
+  .jersey-btn {
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--gray-light);
+    border: 1px solid #333;
+    padding: 0.5rem 1rem;
+    transition: all 0.3s;
+  }
+  .jersey-card:hover .jersey-btn { border-color: var(--gold); color: var(--gold); }
+  .count-bar {
+    max-width: 1200px;
+    margin: 0 auto 3rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--gray-light);
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+  }
+  .count-bar span { color: var(--gold); }
+</style>
+{% endblock %}
+{% block content %}
+<div class="cat-hero">
+  <div class="cat-hero-bg"></div>
+  <div class="cat-hero-pattern"></div>
+  <div class="cat-hero-content">
+    <span class="cat-eyebrow">✦ KitElite Collection</span>
+    <h1 class="cat-title">{{ category.name }}</h1>
+    <p class="cat-desc">{{ category.description }}</p>
+  </div>
+</div>
+
+<section class="jerseys-section">
+  <div class="count-bar">
+    <span>{{ jerseys.count }} <span>jerseys</span> available</span>
+    <span>2024/25 Season</span>
+  </div>
+  <div class="jerseys-grid">
+    {% for jersey in jerseys %}
+    <a href="/jersey/{{ jersey.slug }}/" class="jersey-card">
+      <div class="jersey-card-visual" style="background: linear-gradient(135deg, {{ jersey.primary_color }}18, {{ jersey.secondary_color }}18);">
+        <svg class="jersey-svg" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="grad{{ jersey.pk }}" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style="stop-color:{{ jersey.primary_color }}" />
+              <stop offset="100%" style="stop-color:{{ jersey.secondary_color }}" />
+            </linearGradient>
+          </defs>
+          <path d="M60,20 L20,60 L40,70 L40,200 L160,200 L160,70 L180,60 L140,20 L120,35 C110,45 90,45 80,35 Z" fill="url(#grad{{ jersey.pk }})"/>
+          <path d="M80,35 Q100,55 120,35" fill="none" stroke="{{ jersey.accent_color }}" stroke-width="3"/>
+          <line x1="20" y1="60" x2="40" y2="70" stroke="{{ jersey.accent_color }}" stroke-width="3" opacity="0.6"/>
+          <line x1="180" y1="60" x2="160" y2="70" stroke="{{ jersey.accent_color }}" stroke-width="3" opacity="0.6"/>
+          <circle cx="75" cy="90" r="14" fill="{{ jersey.badge_color }}" opacity="0.9"/>
+          <text x="75" y="95" text-anchor="middle" font-size="10" fill="white" font-weight="bold">⭐</text>
+          <text x="110" y="155" text-anchor="middle" font-family="Arial Black" font-size="42" font-weight="900" fill="{{ jersey.accent_color }}" opacity="0.2">10</text>
+        </svg>
+      </div>
+      <div class="jersey-card-info">
+        <div class="jersey-team">{{ jersey.team }}</div>
+        <div class="jersey-name">{{ jersey.name }}</div>
+        <div class="jersey-meta">
+          <div class="jersey-price">${{ jersey.price }}</div>
+          <div class="jersey-btn">View Details →</div>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

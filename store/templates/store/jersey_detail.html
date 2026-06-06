@@ -1,0 +1,474 @@
+{% extends 'store/base.html' %}
+{% block title %}{{ jersey.name }} — KitElite{% endblock %}
+{% block extra_head %}
+<style>
+  .detail-page { min-height: 100vh; padding-top: 5rem; }
+  .detail-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 4rem 3rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6rem;
+    align-items: center;
+  }
+
+  /* 3D Jersey Viewer */
+  .jersey-viewer {
+    position: relative;
+    height: 600px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .viewer-bg {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, {{ jersey.primary_color }}15 0%, transparent 70%);
+    border-radius: 50%;
+    animation: pulse 4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 0.5; }
+    50% { transform: scale(1.1); opacity: 1; }
+  }
+  .jersey-3d-wrap {
+    position: relative;
+    perspective: 1200px;
+    width: 320px; height: 380px;
+  }
+  .jersey-3d {
+    width: 100%; height: 100%;
+    transform-style: preserve-3d;
+    animation: rotate3d 12s linear infinite;
+    position: relative;
+  }
+  .jersey-3d:hover { animation-play-state: paused; }
+  @keyframes rotate3d {
+    0% { transform: rotateY(0deg) rotateX(5deg); }
+    25% { transform: rotateY(90deg) rotateX(0deg); }
+    50% { transform: rotateY(180deg) rotateX(-5deg); }
+    75% { transform: rotateY(270deg) rotateX(0deg); }
+    100% { transform: rotateY(360deg) rotateX(5deg); }
+  }
+  .jersey-face {
+    position: absolute; inset: 0;
+    backface-visibility: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .jersey-face.back { transform: rotateY(180deg); }
+  .jersey-main-svg {
+    width: 280px;
+    filter: drop-shadow(0 30px 60px rgba(0,0,0,0.6));
+  }
+
+  /* Floating particles */
+  .particles { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .particle {
+    position: absolute;
+    width: 3px; height: 3px;
+    background: {{ jersey.accent_color }};
+    border-radius: 50%;
+    animation: particleFloat linear infinite;
+    opacity: 0;
+  }
+  @keyframes particleFloat {
+    0% { transform: translateY(100%) translateX(0); opacity: 0; }
+    20% { opacity: 0.8; }
+    80% { opacity: 0.8; }
+    100% { transform: translateY(-100%) translateX(var(--dx)); opacity: 0; }
+  }
+
+  /* Controls */
+  .viewer-controls {
+    position: absolute;
+    bottom: 2rem;
+    left: 50%; transform: translateX(-50%);
+    display: flex; gap: 1rem;
+  }
+  .ctrl-btn {
+    width: 40px; height: 40px;
+    border: 1px solid rgba(201,168,76,0.3);
+    background: rgba(0,0,0,0.5);
+    color: var(--gold);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+    transition: all 0.3s;
+    backdrop-filter: blur(4px);
+  }
+  .ctrl-btn:hover { background: var(--gold); color: var(--black); }
+  .ctrl-btn.active { background: var(--gold); color: var(--black); border-color: var(--gold); }
+
+  /* Info panel */
+  .info-panel {}
+  .breadcrumb {
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    color: var(--gray-light);
+    text-transform: uppercase;
+    margin-bottom: 2rem;
+  }
+  .breadcrumb a { color: var(--gold); text-decoration: none; }
+  .breadcrumb a:hover { text-decoration: underline; }
+  .jersey-team-label {
+    font-size: 0.8rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 0.5rem;
+  }
+  .jersey-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3.5rem;
+    line-height: 1;
+    margin-bottom: 1.5rem;
+  }
+  .price-row {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  .price-main {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3rem;
+    color: var(--gold);
+  }
+  .price-season {
+    font-size: 0.8rem;
+    color: var(--gray-light);
+    letter-spacing: 0.1em;
+  }
+  .jersey-desc {
+    color: rgba(255,255,255,0.7);
+    line-height: 1.9;
+    font-size: 0.9rem;
+    margin-bottom: 2.5rem;
+    padding-bottom: 2.5rem;
+    border-bottom: 1px solid #222;
+  }
+
+  /* Color swatches */
+  .colors-section { margin-bottom: 2.5rem; }
+  .colors-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gray-light);
+    margin-bottom: 0.8rem;
+  }
+  .color-swatches { display: flex; gap: 0.6rem; }
+  .swatch {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.1);
+    cursor: pointer;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .swatch:hover, .swatch.active { transform: scale(1.3); border-color: var(--gold); }
+
+  /* Size selector */
+  .sizes-section { margin-bottom: 2.5rem; }
+  .sizes-label { font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gray-light); margin-bottom: 0.8rem; }
+  .sizes { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .size-btn {
+    width: 48px; height: 48px;
+    border: 1px solid #333;
+    background: transparent;
+    color: var(--white);
+    font-size: 0.8rem;
+    letter-spacing: 0.05em;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .size-btn:hover, .size-btn.active { border-color: var(--gold); color: var(--gold); background: rgba(201,168,76,0.1); }
+
+  /* Add to cart */
+  .add-to-cart {
+    display: flex; gap: 1rem; margin-bottom: 2rem;
+  }
+  .btn-cart {
+    flex: 1;
+    padding: 1.2rem 2rem;
+    background: var(--gold);
+    color: var(--black);
+    border: none;
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    font-weight: 700;
+    transition: all 0.3s;
+    position: relative; overflow: hidden;
+  }
+  .btn-cart::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: var(--white);
+    transform: translateX(-100%);
+    transition: transform 0.3s;
+  }
+  .btn-cart:hover::before { transform: translateX(0); }
+  .btn-cart span { position: relative; z-index: 1; }
+  .btn-wishlist {
+    width: 56px;
+    border: 1px solid #333;
+    background: transparent;
+    color: var(--white);
+    font-size: 1.2rem;
+    transition: all 0.3s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .btn-wishlist:hover { border-color: var(--gold); color: var(--gold); }
+
+  /* Specs */
+  .specs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: #1a1a1a;
+    margin-top: 2rem;
+  }
+  .spec-item {
+    padding: 1rem 1.2rem;
+    background: var(--black);
+  }
+  .spec-key { font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--gray-light); margin-bottom: 0.3rem; }
+  .spec-val { font-size: 0.9rem; font-weight: 500; }
+
+  /* Related */
+  .related-section { padding: 6rem 3rem; background: var(--gray); }
+  .related-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; max-width: 1200px; margin: 2rem auto 0; }
+  .jersey-card {
+    background: var(--black); text-decoration: none; color: var(--white);
+    overflow: hidden; transition: transform 0.4s;
+  }
+  .jersey-card:hover { transform: translateY(-8px); }
+  .jersey-card-visual { height: 220px; display: flex; align-items: center; justify-content: center; }
+  .jersey-card-visual svg { width: 110px; animation: jerseyFloat 4s ease-in-out infinite; }
+  @keyframes jerseyFloat {
+    0%,100% { transform: translateY(0) rotate(-2deg); }
+    50% { transform: translateY(-10px) rotate(2deg); }
+  }
+  .jersey-card-info { padding: 1.2rem 1.5rem; border-top: 1px solid #222; }
+  .jersey-team { font-size: 0.65rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); margin-bottom: 0.2rem; }
+  .jersey-name { font-size: 0.9rem; font-weight: 500; margin-bottom: 0.5rem; }
+  .jersey-price { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; color: var(--gold); }
+  .section-label { font-size: 0.7rem; letter-spacing: 0.4em; text-transform: uppercase; color: var(--gold); margin-bottom: 0.5rem; display: block; }
+  .section-title { font-family: 'Bebas Neue', sans-serif; font-size: 3rem; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="detail-page">
+  <div class="detail-container">
+    <!-- Jersey Viewer -->
+    <div class="jersey-viewer" id="viewer">
+      <div class="viewer-bg"></div>
+      <div class="particles" id="particles"></div>
+      <div class="jersey-3d-wrap">
+        <div class="jersey-3d" id="jersey3d">
+          <!-- Front face -->
+          <div class="jersey-face front">
+            <svg class="jersey-main-svg" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="mainGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" style="stop-color:{{ jersey.primary_color }}" />
+                  <stop offset="100%" style="stop-color:{{ jersey.secondary_color }}" />
+                </linearGradient>
+                <filter id="shadow">
+                  <feDropShadow dx="0" dy="10" stdDeviation="15" flood-color="rgba(0,0,0,0.4)"/>
+                </filter>
+              </defs>
+              <path d="M60,20 L20,60 L40,70 L40,200 L160,200 L160,70 L180,60 L140,20 L120,35 C110,45 90,45 80,35 Z" fill="url(#mainGrad)" filter="url(#shadow)"/>
+              <!-- Highlights -->
+              <path d="M60,20 L80,35 C90,45 90,45 90,45 L90,200 L40,200 L40,70 L20,60 Z" fill="rgba(255,255,255,0.08)"/>
+              <path d="M80,35 Q100,55 120,35" fill="none" stroke="{{ jersey.accent_color }}" stroke-width="4" stroke-linecap="round"/>
+              <line x1="22" y1="61" x2="40" y2="70" stroke="{{ jersey.accent_color }}" stroke-width="4" opacity="0.8" stroke-linecap="round"/>
+              <line x1="178" y1="61" x2="160" y2="70" stroke="{{ jersey.accent_color }}" stroke-width="4" opacity="0.8" stroke-linecap="round"/>
+              <!-- Badge -->
+              <circle cx="78" cy="88" r="16" fill="{{ jersey.badge_color }}" opacity="0.95"/>
+              <text x="78" y="93" text-anchor="middle" font-size="12" fill="white" font-weight="bold">⭐</text>
+              <!-- Number -->
+              <text x="108" y="158" text-anchor="middle" font-family="Arial Black" font-size="50" font-weight="900" fill="{{ jersey.accent_color }}" opacity="0.18">10</text>
+              <!-- Fabric texture lines -->
+              <line x1="40" y1="90" x2="160" y2="90" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+              <line x1="40" y1="120" x2="160" y2="120" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+              <line x1="40" y1="150" x2="160" y2="150" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+              <line x1="40" y1="180" x2="160" y2="180" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+            </svg>
+          </div>
+          <!-- Back face -->
+          <div class="jersey-face back">
+            <svg class="jersey-main-svg" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="mainGrad2" x1="100%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" style="stop-color:{{ jersey.primary_color }}" />
+                  <stop offset="100%" style="stop-color:{{ jersey.secondary_color }}" />
+                </linearGradient>
+              </defs>
+              <path d="M60,20 L20,60 L40,70 L40,200 L160,200 L160,70 L180,60 L140,20 L120,35 C110,45 90,45 80,35 Z" fill="url(#mainGrad2)"/>
+              <path d="M110,20 L110,35" stroke="{{ jersey.accent_color }}" stroke-width="3"/>
+              <line x1="22" y1="61" x2="40" y2="70" stroke="{{ jersey.accent_color }}" stroke-width="4" opacity="0.8"/>
+              <line x1="178" y1="61" x2="160" y2="70" stroke="{{ jersey.accent_color }}" stroke-width="4" opacity="0.8"/>
+              <!-- Name plate -->
+              <rect x="55" y="75" width="90" height="22" fill="{{ jersey.accent_color }}" opacity="0.2" rx="2"/>
+              <text x="100" y="91" text-anchor="middle" font-family="Arial" font-size="11" fill="{{ jersey.accent_color }}" font-weight="bold" letter-spacing="2">{{ jersey.team|upper|slice:":7" }}</text>
+              <!-- Big number back -->
+              <text x="100" y="158" text-anchor="middle" font-family="Arial Black" font-size="62" font-weight="900" fill="{{ jersey.accent_color }}" opacity="0.7">10</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="viewer-controls">
+        <button class="ctrl-btn" id="btnPause" title="Pause/Play">⏸</button>
+        <button class="ctrl-btn active" id="btnFront" title="Front view">F</button>
+        <button class="ctrl-btn" id="btnBack" title="Back view">B</button>
+      </div>
+    </div>
+
+    <!-- Info Panel -->
+    <div class="info-panel">
+      <div class="breadcrumb">
+        <a href="/">Home</a> / <a href="/category/{{ jersey.category.slug }}/">{{ jersey.category.name }}</a> / {{ jersey.name }}
+      </div>
+      <div class="jersey-team-label">{{ jersey.team }}</div>
+      <h1 class="jersey-title">{{ jersey.name }}</h1>
+      <div class="price-row">
+        <div class="price-main">${{ jersey.price }}</div>
+        <div class="price-season">{{ jersey.season }} Season</div>
+      </div>
+      <p class="jersey-desc">{{ jersey.description }}</p>
+
+      <div class="colors-section">
+        <div class="colors-label">Kit Colors</div>
+        <div class="color-swatches">
+          <div class="swatch active" style="background:{{ jersey.primary_color }};" title="Primary"></div>
+          <div class="swatch" style="background:{{ jersey.secondary_color }};" title="Secondary"></div>
+          <div class="swatch" style="background:{{ jersey.accent_color }};" title="Accent"></div>
+        </div>
+      </div>
+
+      <div class="sizes-section">
+        <div class="sizes-label">Select Size</div>
+        <div class="sizes">
+          <button class="size-btn" onclick="selectSize(this)">XS</button>
+          <button class="size-btn" onclick="selectSize(this)">S</button>
+          <button class="size-btn active" onclick="selectSize(this)">M</button>
+          <button class="size-btn" onclick="selectSize(this)">L</button>
+          <button class="size-btn" onclick="selectSize(this)">XL</button>
+          <button class="size-btn" onclick="selectSize(this)">XXL</button>
+        </div>
+      </div>
+
+      <div class="add-to-cart">
+        <button class="btn-cart" onclick="addToCart(this)"><span>Add to Cart</span></button>
+        <button class="btn-wishlist">♡</button>
+      </div>
+
+      <div class="specs">
+        <div class="spec-item"><div class="spec-key">Club / Nation</div><div class="spec-val">{{ jersey.team }}</div></div>
+        <div class="spec-item"><div class="spec-key">Season</div><div class="spec-val">{{ jersey.season }}</div></div>
+        <div class="spec-item"><div class="spec-key">Category</div><div class="spec-val">{{ jersey.category.name }}</div></div>
+        <div class="spec-item"><div class="spec-key">Authenticity</div><div class="spec-val">✓ Official</div></div>
+        <div class="spec-item"><div class="spec-key">Technology</div><div class="spec-val">AeroReady™</div></div>
+        <div class="spec-item"><div class="spec-key">Fit</div><div class="spec-val">Athletic Cut</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if related %}
+<section class="related-section">
+  <div style="max-width:1200px; margin:0 auto;">
+    <span class="section-label">You May Also Like</span>
+    <h2 class="section-title">Related Jerseys</h2>
+    <div class="related-grid">
+      {% for item in related %}
+      <a href="/jersey/{{ item.slug }}/" class="jersey-card">
+        <div class="jersey-card-visual" style="background:linear-gradient(135deg,{{ item.primary_color }}18,{{ item.secondary_color }}18)">
+          <svg viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg">
+            <defs><linearGradient id="rg{{ item.pk }}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:{{ item.primary_color }}"/><stop offset="100%" style="stop-color:{{ item.secondary_color }}"/></linearGradient></defs>
+            <path d="M60,20 L20,60 L40,70 L40,200 L160,200 L160,70 L180,60 L140,20 L120,35 C110,45 90,45 80,35 Z" fill="url(#rg{{ item.pk }})"/>
+            <path d="M80,35 Q100,55 120,35" fill="none" stroke="{{ item.accent_color }}" stroke-width="3"/>
+            <circle cx="75" cy="88" r="13" fill="{{ item.badge_color }}" opacity="0.9"/>
+          </svg>
+        </div>
+        <div class="jersey-card-info">
+          <div class="jersey-team">{{ item.team }}</div>
+          <div class="jersey-name">{{ item.name }}</div>
+          <div class="jersey-price">${{ item.price }}</div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+{% block extra_js %}
+<script>
+  // Particles
+  const pContainer = document.getElementById('particles');
+  for (let i = 0; i < 20; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.animationDuration = (3 + Math.random() * 5) + 's';
+    p.style.animationDelay = (Math.random() * 5) + 's';
+    p.style.setProperty('--dx', (Math.random() - 0.5) * 100 + 'px');
+    p.style.width = p.style.height = (1 + Math.random() * 3) + 'px';
+    pContainer.appendChild(p);
+  }
+
+  // Controls
+  const jersey3d = document.getElementById('jersey3d');
+  let paused = false;
+  document.getElementById('btnPause').addEventListener('click', function() {
+    paused = !paused;
+    jersey3d.style.animationPlayState = paused ? 'paused' : 'running';
+    this.textContent = paused ? '▶' : '⏸';
+  });
+  document.getElementById('btnFront').addEventListener('click', function() {
+    jersey3d.style.animation = 'none';
+    jersey3d.style.transform = 'rotateY(0deg) rotateX(5deg)';
+    document.querySelectorAll('.ctrl-btn').forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+  });
+  document.getElementById('btnBack').addEventListener('click', function() {
+    jersey3d.style.animation = 'none';
+    jersey3d.style.transform = 'rotateY(180deg) rotateX(5deg)';
+    document.querySelectorAll('.ctrl-btn').forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+  });
+
+  // Mouse interaction on viewer
+  const viewer = document.getElementById('viewer');
+  viewer.addEventListener('mousemove', e => {
+    const rect = viewer.getBoundingClientRect();
+    const x = (e.clientX - rect.left - rect.width/2) / rect.width * 30;
+    const y = (e.clientY - rect.top - rect.height/2) / rect.height * 20;
+    if (!paused) {
+      jersey3d.style.animation = 'none';
+      jersey3d.style.transform = `rotateY(${x}deg) rotateX(${-y}deg)`;
+    }
+  });
+  viewer.addEventListener('mouseleave', () => {
+    if (!paused) jersey3d.style.animation = 'rotate3d 12s linear infinite';
+  });
+
+  // Size selector
+  function selectSize(btn) {
+    document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  // Add to cart
+  function addToCart(btn) {
+    const span = btn.querySelector('span');
+    span.textContent = '✓ Added!';
+    btn.style.background = '#2a7a2a';
+    setTimeout(() => { span.textContent = 'Add to Cart'; btn.style.background = ''; }, 2000);
+  }
+</script>
+{% endblock %}

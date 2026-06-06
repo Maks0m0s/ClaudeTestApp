@@ -1,0 +1,405 @@
+{% extends 'store/base.html' %}
+{% load static %}
+{% block title %}KitElite — Premium Football Jerseys{% endblock %}
+{% block extra_head %}
+<style>
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    padding-top: 6rem;
+  }
+  .hero-bg {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 60% 50%, rgba(201,168,76,0.08) 0%, transparent 70%),
+                radial-gradient(ellipse at 20% 80%, rgba(201,168,76,0.05) 0%, transparent 50%);
+  }
+  .hero-grid {
+    position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(201,168,76,0.04) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(201,168,76,0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    animation: gridMove 20s linear infinite;
+  }
+  @keyframes gridMove { from { transform: translateY(0); } to { transform: translateY(60px); } }
+  .hero-content {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    max-width: 900px;
+    padding: 2rem;
+  }
+  .hero-eyebrow {
+    font-size: 0.75rem;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 1.5rem;
+    display: block;
+    animation: fadeUp 1s 0.2s both;
+  }
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(5rem, 14vw, 13rem);
+    line-height: 0.85;
+    letter-spacing: -0.02em;
+    margin-bottom: 2rem;
+    animation: fadeUp 1s 0.4s both;
+  }
+  .hero-title em {
+    font-family: 'Playfair Display', serif;
+    color: var(--gold);
+    font-style: italic;
+  }
+  .hero-subtitle {
+    font-size: 1rem;
+    color: var(--gray-light);
+    letter-spacing: 0.05em;
+    max-width: 500px;
+    margin: 0 auto 3rem;
+    line-height: 1.8;
+    animation: fadeUp 1s 0.6s both;
+  }
+  .hero-cta {
+    display: inline-flex;
+    gap: 1rem;
+    animation: fadeUp 1s 0.8s both;
+  }
+  .btn-primary {
+    display: inline-block;
+    padding: 1rem 2.5rem;
+    background: var(--gold);
+    color: var(--black);
+    text-decoration: none;
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    font-weight: 600;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-primary::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: var(--white);
+    transform: translateX(-100%);
+    transition: transform 0.3s;
+  }
+  .btn-primary:hover::before { transform: translateX(0); }
+  .btn-primary span { position: relative; z-index: 1; }
+  .btn-secondary {
+    display: inline-block;
+    padding: 1rem 2.5rem;
+    border: 1px solid rgba(201,168,76,0.4);
+    color: var(--white);
+    text-decoration: none;
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    transition: all 0.3s;
+  }
+  .btn-secondary:hover { border-color: var(--gold); color: var(--gold); }
+
+  /* Floating jerseys in hero */
+  .hero-jerseys {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .float-jersey {
+    position: absolute;
+    width: 180px; height: 220px;
+    border-radius: 8px;
+    opacity: 0.12;
+    animation: floatJersey linear infinite;
+  }
+  .float-jersey:nth-child(1) { left: 5%; top: 20%; animation-duration: 18s; animation-delay: 0s; background: linear-gradient(135deg, #FFFFFF, #cccccc); }
+  .float-jersey:nth-child(2) { left: 80%; top: 15%; animation-duration: 22s; animation-delay: -5s; background: linear-gradient(135deg, #A50044, #004D98); }
+  .float-jersey:nth-child(3) { left: 15%; top: 65%; animation-duration: 16s; animation-delay: -8s; background: linear-gradient(135deg, #74ACDF, #FFFFFF); }
+  .float-jersey:nth-child(4) { left: 75%; top: 60%; animation-duration: 20s; animation-delay: -3s; background: linear-gradient(135deg, #002395, #ED2939); }
+  @keyframes floatJersey {
+    0% { transform: translateY(0) rotate(-5deg); }
+    50% { transform: translateY(-40px) rotate(5deg); }
+    100% { transform: translateY(0) rotate(-5deg); }
+  }
+
+  /* Categories section */
+  .section { padding: 8rem 3rem; }
+  .section-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 1rem;
+    display: block;
+  }
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3rem, 6vw, 5rem);
+    margin-bottom: 4rem;
+    line-height: 1;
+  }
+  .categories-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .category-card {
+    position: relative;
+    height: 500px;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+    padding: 3rem;
+    text-decoration: none;
+    color: var(--white);
+  }
+  .category-card-bg {
+    position: absolute; inset: 0;
+    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .category-card:nth-child(1) .category-card-bg {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 40%, #0f3460 100%);
+  }
+  .category-card:nth-child(2) .category-card-bg {
+    background: linear-gradient(135deg, #2d1b00 0%, #4a2f00 40%, #6b4000 100%);
+  }
+  .category-card:hover .category-card-bg { transform: scale(1.05); }
+  .category-card-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 60%);
+  }
+  .category-card-content { position: relative; z-index: 2; }
+  .category-card-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    display: block;
+    filter: drop-shadow(0 0 20px rgba(201,168,76,0.5));
+  }
+  .category-card-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.5rem;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.5rem;
+  }
+  .category-card-desc {
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.6);
+    line-height: 1.6;
+    max-width: 300px;
+  }
+  .category-card-arrow {
+    position: absolute;
+    bottom: 3rem; right: 3rem;
+    width: 50px; height: 50px;
+    border: 1px solid rgba(201,168,76,0.4);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s;
+    z-index: 2;
+  }
+  .category-card:hover .category-card-arrow {
+    background: var(--gold);
+    border-color: var(--gold);
+    transform: rotate(45deg);
+  }
+
+  /* Featured */
+  .featured-section { padding: 6rem 3rem; background: var(--gray); }
+  .featured-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .jersey-card {
+    background: var(--black);
+    text-decoration: none;
+    color: var(--white);
+    overflow: hidden;
+    position: relative;
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .jersey-card:hover { transform: translateY(-8px); z-index: 2; }
+  .jersey-card-visual {
+    height: 280px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .jersey-svg {
+    width: 140px;
+    height: auto;
+    filter: drop-shadow(0 20px 40px rgba(0,0,0,0.5));
+    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    animation: jerseyFloat 4s ease-in-out infinite;
+  }
+  .jersey-card:hover .jersey-svg {
+    transform: scale(1.1) rotate(3deg);
+    animation: none;
+  }
+  @keyframes jerseyFloat {
+    0%, 100% { transform: translateY(0) rotate(-2deg); }
+    50% { transform: translateY(-12px) rotate(2deg); }
+  }
+  .jersey-card-info { padding: 1.5rem; border-top: 1px solid #1a1a1a; }
+  .jersey-team {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 0.3rem;
+  }
+  .jersey-name {
+    font-size: 1rem;
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+  }
+  .jersey-price {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    color: var(--gold);
+  }
+  .jersey-season {
+    font-size: 0.7rem;
+    color: var(--gray-light);
+    margin-top: 0.2rem;
+  }
+
+  /* Stats bar */
+  .stats-bar {
+    padding: 4rem 3rem;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2px;
+    background: #111;
+    max-width: 100%;
+  }
+  .stat-item {
+    padding: 2.5rem;
+    background: var(--black);
+    text-align: center;
+  }
+  .stat-number {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 4rem;
+    color: var(--gold);
+    line-height: 1;
+  }
+  .stat-label {
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gray-light);
+    margin-top: 0.5rem;
+  }
+</style>
+{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-jerseys">
+    <div class="float-jersey"></div>
+    <div class="float-jersey"></div>
+    <div class="float-jersey"></div>
+    <div class="float-jersey"></div>
+  </div>
+  <div class="hero-content">
+    <span class="hero-eyebrow">✦ Official · Authentic · Premium</span>
+    <h1 class="hero-title">Wear the <em>Legend</em></h1>
+    <p class="hero-subtitle">Official jerseys from the world's greatest clubs and national teams. Every stitch tells a story.</p>
+    <div class="hero-cta">
+      <a href="/category/club-shirts/" class="btn-primary"><span>Shop Club Shirts</span></a>
+      <a href="/category/selection-shirts/" class="btn-secondary">National Teams</a>
+    </div>
+  </div>
+</section>
+
+<div class="stats-bar">
+  <div class="stat-item"><div class="stat-number">10</div><div class="stat-label">Elite Jerseys</div></div>
+  <div class="stat-item"><div class="stat-number">2</div><div class="stat-label">Categories</div></div>
+  <div class="stat-item"><div class="stat-number">100%</div><div class="stat-label">Authentic</div></div>
+  <div class="stat-item"><div class="stat-number">24/7</div><div class="stat-label">Support</div></div>
+</div>
+
+<section class="section">
+  <div style="max-width:1200px; margin:0 auto;">
+    <span class="section-label">Browse By</span>
+    <h2 class="section-title">Categories</h2>
+    <div class="categories-grid">
+      {% for cat in categories %}
+      <a href="/category/{{ cat.slug }}/" class="category-card">
+        <div class="category-card-bg"></div>
+        <div class="category-card-overlay"></div>
+        <div class="category-card-content">
+          <span class="category-card-icon">{% if cat.slug == 'club-shirts' %}🏆{% else %}🌍{% endif %}</span>
+          <div class="category-card-title">{{ cat.name }}</div>
+          <div class="category-card-desc">{{ cat.description }}</div>
+        </div>
+        <div class="category-card-arrow">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% if featured %}
+<section class="featured-section">
+  <div style="max-width:1200px; margin:0 auto;">
+    <span class="section-label">Hand-Picked</span>
+    <h2 class="section-title">Featured Jerseys</h2>
+    <div class="featured-grid">
+      {% for jersey in featured %}
+      <a href="/jersey/{{ jersey.slug }}/" class="jersey-card">
+        <div class="jersey-card-visual" style="background: linear-gradient(135deg, {{ jersey.primary_color }}22, {{ jersey.secondary_color }}22);">
+          <svg class="jersey-svg" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="jerseyGrad{{ jersey.pk }}" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color:{{ jersey.primary_color }};stop-opacity:1" />
+                <stop offset="100%" style="stop-color:{{ jersey.secondary_color }};stop-opacity:1" />
+              </linearGradient>
+            </defs>
+            <!-- Jersey body -->
+            <path d="M60,20 L20,60 L40,70 L40,200 L160,200 L160,70 L180,60 L140,20 L120,35 C110,45 90,45 80,35 Z" fill="url(#jerseyGrad{{ jersey.pk }})"/>
+            <!-- Collar -->
+            <path d="M80,35 Q100,55 120,35" fill="none" stroke="{{ jersey.accent_color }}" stroke-width="3"/>
+            <!-- Sleeve stripes -->
+            <line x1="20" y1="60" x2="40" y2="70" stroke="{{ jersey.accent_color }}" stroke-width="3" opacity="0.6"/>
+            <line x1="180" y1="60" x2="160" y2="70" stroke="{{ jersey.accent_color }}" stroke-width="3" opacity="0.6"/>
+            <!-- Badge -->
+            <circle cx="75" cy="90" r="14" fill="{{ jersey.badge_color }}" opacity="0.9"/>
+            <text x="75" y="95" text-anchor="middle" font-size="10" fill="white" font-weight="bold">⭐</text>
+            <!-- Number on back represented as front detail -->
+            <text x="110" y="155" text-anchor="middle" font-family="Arial Black" font-size="42" font-weight="900" fill="{{ jersey.accent_color }}" opacity="0.25">10</text>
+          </svg>
+        </div>
+        <div class="jersey-card-info">
+          <div class="jersey-team">{{ jersey.team }}</div>
+          <div class="jersey-name">{{ jersey.name }}</div>
+          <div class="jersey-price">${{ jersey.price }}</div>
+          <div class="jersey-season">{{ jersey.season }}</div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
